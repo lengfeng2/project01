@@ -84,7 +84,20 @@ const initWriter = () => {
   if (!writerRef.value) return
   
   if (writer.value) {
-    writer.value.destroy()
+    try {
+      const writerAny = writer.value as any
+      if (typeof writerAny.destroy === 'function') {
+        writerAny.destroy()
+      } else if (writerAny._hanziWriterRenderer && typeof writerAny._hanziWriterRenderer.destroy === 'function') {
+        writerAny._hanziWriterRenderer.destroy()
+      }
+    } catch (e) {
+      console.warn('Failed to destroy HanziWriter:', e)
+    }
+  }
+  
+  if (writerRef.value) {
+    writerRef.value.innerHTML = ''
   }
   
   writer.value = HanziWriter.create(writerRef.value, props.character, {
@@ -148,7 +161,7 @@ const getWriter = () => writer.value
 
 watch(() => props.character, () => {
   initWriter()
-}, { immediate: true })
+})
 
 onMounted(() => {
   initWriter()
@@ -156,7 +169,16 @@ onMounted(() => {
 
 onUnmounted(() => {
   if (writer.value) {
-    writer.value.destroy()
+    try {
+      const writerAny = writer.value as any
+      if (typeof writerAny.destroy === 'function') {
+        writerAny.destroy()
+      } else if (writerAny._hanziWriterRenderer && typeof writerAny._hanziWriterRenderer.destroy === 'function') {
+        writerAny._hanziWriterRenderer.destroy()
+      }
+    } catch (e) {
+      console.warn('Failed to destroy HanziWriter on unmount:', e)
+    }
   }
 })
 

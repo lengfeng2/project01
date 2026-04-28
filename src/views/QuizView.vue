@@ -268,7 +268,20 @@ const initQuizOutline = () => {
   if (!quizOutlineRef.value) return
   
   if (quizOutlineWriter.value) {
-    quizOutlineWriter.value.destroy()
+    try {
+      const writerAny = quizOutlineWriter.value as any
+      if (typeof writerAny.destroy === 'function') {
+        writerAny.destroy()
+      } else if (writerAny._hanziWriterRenderer && typeof writerAny._hanziWriterRenderer.destroy === 'function') {
+        writerAny._hanziWriterRenderer.destroy()
+      }
+    } catch (e) {
+      console.warn('Failed to destroy quiz outline writer:', e)
+    }
+  }
+  
+  if (quizOutlineRef.value) {
+    quizOutlineRef.value.innerHTML = ''
   }
   
   quizOutlineWriter.value = HanziWriter.create(quizOutlineRef.value, char.value, {

@@ -123,7 +123,20 @@ const initOutline = () => {
   if (!outlineRef.value) return
   
   if (outlineWriter.value) {
-    outlineWriter.value.destroy()
+    try {
+      const writerAny = outlineWriter.value as any
+      if (typeof writerAny.destroy === 'function') {
+        writerAny.destroy()
+      } else if (writerAny._hanziWriterRenderer && typeof writerAny._hanziWriterRenderer.destroy === 'function') {
+        writerAny._hanziWriterRenderer.destroy()
+      }
+    } catch (e) {
+      console.warn('Failed to destroy outline writer:', e)
+    }
+  }
+  
+  if (outlineRef.value) {
+    outlineRef.value.innerHTML = ''
   }
   
   outlineWriter.value = HanziWriter.create(outlineRef.value, props.character, {
@@ -269,7 +282,16 @@ onMounted(() => {
 
 onUnmounted(() => {
   if (outlineWriter.value) {
-    outlineWriter.value.destroy()
+    try {
+      const writerAny = outlineWriter.value as any
+      if (typeof writerAny.destroy === 'function') {
+        writerAny.destroy()
+      } else if (writerAny._hanziWriterRenderer && typeof writerAny._hanziWriterRenderer.destroy === 'function') {
+        writerAny._hanziWriterRenderer.destroy()
+      }
+    } catch (e) {
+      console.warn('Failed to destroy outline writer on unmount:', e)
+    }
   }
 })
 
