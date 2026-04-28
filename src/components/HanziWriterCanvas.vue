@@ -42,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import HanziWriter from 'hanzi-writer'
 
 const props = withDefaults(
@@ -127,24 +127,60 @@ const initWriter = () => {
 const playAnimation = () => {
   if (writer.value && !isPlaying.value) {
     isPlaying.value = true
-    writer.value.animateCharacter()
+    try {
+      writer.value.animateCharacter()
+    } catch (e) {
+      console.warn('Failed to play animation:', e)
+      isPlaying.value = false
+    }
   }
 }
 
 const pauseAnimation = () => {
   if (writer.value && isPlaying.value) {
-    writer.value.cancelAnimation()
+    try {
+      if (typeof (writer.value as any).pauseAnimation === 'function') {
+        writer.value.pauseAnimation()
+      } else {
+        const writerAny = writer.value as any
+        if (writerAny._renderState && typeof writerAny._renderState.cancelAll === 'function') {
+          writerAny._renderState.cancelAll()
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to pause animation:', e)
+    }
     isPlaying.value = false
   }
 }
 
 const replayAnimation = () => {
   if (writer.value) {
-    writer.value.cancelAnimation()
-    isPlaying.value = true
+    try {
+      const writerAny = writer.value as any
+      if (writerAny._renderState && typeof writerAny._renderState.cancelAll === 'function') {
+        writerAny._renderState.cancelAll()
+      }
+    } catch (e) {
+      console.warn('Failed to cancel animation:', e)
+    }
+    
+    isPlaying.value = false
+    
     setTimeout(() => {
-      writer.value?.animateCharacter()
-    }, 100)
+      initWriter()
+      nextTick(() => {
+        isPlaying.value = true
+        if (writer.value) {
+          try {
+            writer.value.animateCharacter()
+          } catch (e) {
+            console.warn('Failed to replay animation:', e)
+            isPlaying.value = false
+          }
+        }
+      })
+    }, 50)
   }
 }
 

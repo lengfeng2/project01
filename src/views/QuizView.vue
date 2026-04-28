@@ -424,16 +424,19 @@ const undoQuizStroke = () => {
   }
 }
 
-const showHint = () => {
+const showHint = async () => {
   hintsUsed.value++
   feedbackMessage.value = `提示：请观察第 ${currentStroke.value + 1} 笔的位置和方向`
   feedbackType.value = 'hint'
   
-  if (quizOutlineWriter.value) {
-    const writerAny = quizOutlineWriter.value as any
-    if (writerAny._character && writerAny._character.strokes) {
-      const total = writerAny._character.strokes.length
-      totalStrokes.value = total
+  if (quizOutlineWriter.value && totalStrokes.value === 0) {
+    try {
+      const character = await quizOutlineWriter.value.getCharacterData()
+      if (character && character.strokes) {
+        totalStrokes.value = character.strokes.length
+      }
+    } catch (e) {
+      console.warn('Failed to get character data in showHint:', e)
     }
   }
   
@@ -442,7 +445,7 @@ const showHint = () => {
   }, 3000)
 }
 
-const startQuiz = () => {
+const startQuiz = async () => {
   quizStatus.value = 'playing'
   currentStroke.value = 0
   correctStrokes.value = 0
@@ -454,19 +457,22 @@ const startQuiz = () => {
     quizCtx.clearRect(0, 0, canvasSize, canvasSize)
   }
   
-  nextTick(() => {
-    initQuizOutline()
-    initQuizCanvas()
-    
-    if (quizOutlineWriter.value) {
-      const writerAny = quizOutlineWriter.value as any
-      if (writerAny._character && writerAny._character.strokes) {
-        totalStrokes.value = writerAny._character.strokes.length
+  initQuizOutline()
+  initQuizCanvas()
+  
+  if (quizOutlineWriter.value) {
+    try {
+      const character = await quizOutlineWriter.value.getCharacterData()
+      if (character && character.strokes) {
+        totalStrokes.value = character.strokes.length
       } else {
         totalStrokes.value = 5
       }
+    } catch (e) {
+      console.warn('Failed to get character data:', e)
+      totalStrokes.value = 5
     }
-  })
+  }
 }
 
 const resetQuiz = () => {
